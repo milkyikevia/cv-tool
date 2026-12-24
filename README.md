@@ -24,6 +24,7 @@
 * Python 3.12.x
 * Python 3.13.x
 * Python 3.14.x
+* Python 3.15.x
 
 ---
 
@@ -48,6 +49,12 @@ conda activate cv-tool
 
 ```bash
 pip install -r requirements.txt
+```
+
+開発（テスト・lint・セキュリティチェック）を行う場合は、開発用の依存関係も入れます。    
+
+```bash
+pip install -r requirements-dev.txt
 ```
 
 ---
@@ -98,6 +105,16 @@ python main.py -t image -p ./assets/ -c config.yaml -o ./result
 python main.py -t video -p ./assets/asakusa.mp4 -c config.yaml -o ./result
 ```
 
+### 🚦 終了コード
+
+| コード | 意味 |
+| --- | --- |
+| `0` | すべてのファイルの処理に成功 |
+| `1` | 処理に失敗したファイルがある / 対象ファイルが無い / 設定ファイルが不正 / 入力フォルダが出力フォルダと同じ（または中にある） |
+| `2` | 入力パスまたは設定ファイルが見つからない / 出力先がフォルダではない |
+
+👉 一部のファイルが失敗しても、残りのファイルは処理されます    
+
 ---
 
 # 🖥️ インタラクティブモード
@@ -130,6 +147,9 @@ python main.py --interactive
 > exit
 ```
 
+* ↑↓キーで過去のコマンドを呼び出せます（履歴は `~/.cv_tool_history` に保存され、次回起動時も使えます）    
+* Tabキーでコマンド・オプション・パスを補完できます    
+
 ---
 
 ## ⚙️ config.yaml（設定例）
@@ -137,24 +157,28 @@ python main.py --interactive
 各処理は `enabled` でON/OFF制御できます。    
 
 ```yaml
-resize:
-  enabled: true
-  width: 640
-  height: 640
+image_settings:
+  crop:
+    enabled: true
+    coordinates: [200, 1000, 1600, 2000]  # [左, 上, 右, 下]
+  resize:
+    enabled: true
+    output_size: [1920, 1080]  # [幅, 高さ]
+  brightness:
+    enabled: false
+    factor: 1.2  # > 1: 明るく、< 1: 暗く
 
-brightness:
-  enabled: false
-  value: 1.2
-
-crop:
-  enabled: true
-  x: 0
-  y: 0
-  width: 512
-  height: 512
+video_settings:
+  preview: false    # 処理中のプレビュー表示（'q'キーで中断）
+  save_video: true  # 処理済み動画を保存
+  save_image: true  # フレーム画像を保存
+  resize:
+    enabled: true
+    output_size: [640, 480]
 ```
 
-👉 有効な処理のみ順番に実行されます    
+👉 有効な処理のみ順番に実行されます（全項目は `config.yaml` を参照）    
+👉 処理中は進捗バーが表示されます    
 
 ---
 
@@ -177,6 +201,10 @@ photo.jpg → photo_processed.jpg
 重複時 → photo_processed_001.jpg
 ```
 
+* 出力は常に RGB（3チャンネル）で、元の画像と同じ形式で保存します    
+* 透過 PNG などの透明な部分は白で塗ってから処理します    
+* スマホ写真の向き（EXIF）は反映してから処理します    
+
 ### 🎞️ 動画
 
 ```
@@ -194,16 +222,33 @@ video_processed/
 PYTHONPATH=. python -m pytest test/ -v
 ```
 
+テストは機能ごとにファイルを分けています。各テストの docstring がテストシナリオ（何を確認しているか）です。    
+シナリオの一覧は次のコマンドで表示できます（テストは実行しません）。    
+
+```bash
+make scenarios
+```
+
+| ファイル | 機能 |
+| --- | --- |
+| `test/test_effects.py` | 加工（Crop / Resize / Brightness / Saturation / Rotate / Flip） |
+| `test/test_config.py` | 設定ファイル（読み込み・値のチェック・知らない項目の警告） |
+| `test/test_processing.py` | 画像・動画の処理（ファイル集め・保存・出力名・対応フォーマット） |
+| `test/test_run.py` | 実行と結果の判定（成功・失敗の判断） |
+| `test/test_cli.py` | コマンドライン（引数・終了コード） |
+| `test/test_interactive.py` | 対話式モード（コマンド・Tab 補完・履歴） |
+| `test/test_logging.py` | ログ |
+
 ---
 
 ## 🔍 品質チェック
 
 ```bash
-make all
-make security
+make all       # lint + テスト
+make coverage  # テストのカバレッジ（どの行がテストされていないか）
+make format    # コード整形
+make security  # bandit（コードの静的解析）+ pip-audit（依存パッケージの脆弱性）
 ```
-
-（例：lint / format / security check）
 
 ---
 

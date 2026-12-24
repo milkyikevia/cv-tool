@@ -1,6 +1,11 @@
 __pycache__/
 
-# macOs
+# macOS
 .DS_Store
 
 logs/
+
+# tools
+.pytest_cache/
+.ruff_cache/
+.coverage

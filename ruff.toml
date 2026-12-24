@@ -1,0 +1,10 @@
+target-version = "py311"
+line-length = 120
+
+[lint]
+# 既存コードの書き方（全ファイルの shebang、ループ内での広い except など）に合わせ、
+# 不具合につながりやすいルールに絞って有効化する
+select = ["E4", "E7", "E9", "F", "B"]
+# E701/E702: interactive_main のコマンド分岐は1行で揃える書き方を採用している
+# B904: SystemExit への変換で元の例外を連結する必要はない
+ignore = ["E701", "E702", "B904"]

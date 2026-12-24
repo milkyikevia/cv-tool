@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from loguru import logger
+from tqdm import tqdm
 
 
 def setup_logging(
@@ -29,8 +30,9 @@ def setup_logging(
     logger.remove()
 
     # コンソールハンドラー
+    # tqdm の進捗バーを崩さないよう、tqdm.write 経由で stderr に出力する
     logger.add(
-        sys.stderr,
+        lambda msg: tqdm.write(msg, end="", file=sys.stderr),
         level=console_level,
         format=(
             "<green>{time:YYYY-MM-DD HH:mm:ss}</green> | "
